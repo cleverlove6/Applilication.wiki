@@ -1,0 +1,79 @@
+import time
+# 路由列表  每项数据是一个元组 (路径, 函数代码)
+route_list = [
+    # ('/gettime.py', gettime),
+    # ('/index.py', index),
+    # ('/center.py', center)
+]
+
+
+def route(url):
+    """产生装饰器 接收参数"""
+    def warpper(func):
+        # 追加路径和对应的函数《没有被装饰过》到路由列表
+        route_list.append((url, func))
+        def inner():
+            pass
+        return inner
+    return warpper
+
+
+# 目的 将'/gettime.py'和gettime一起添加到路由列表中
+# flask框架添加路由的方式
+# 装饰器工厂执行分为两步
+# 1 装饰器工厂执行 产生装饰器 warpper = route('/gettime.py')
+# 2 装饰器对象gettime函数进行装饰 getttime = warpper(gettime)
+@route("/gettime.html")
+def gettime():
+    """在用户请求/gettime.py 自动调用该函数"""
+    return time.ctime()
+
+
+@route("/index.html")
+def index():
+    """当用户在浏览器上请求/index.py  index.html"""
+    # 读取模板文件
+    with open("template/index.html", "r") as file:
+        html_data = file.read()
+
+    # 连接数据库 查询对应的资源
+    data_from_mysql = "马上就可以连接数据库了"
+
+    # 模板替换 - 将模板变量{%content%}替换为 动态资源
+    html_data = html_data.replace("{%content%}", data_from_mysql)
+
+    return html_data
+
+
+@route("/center.html")
+def center():
+    """当用户在浏览器上请求/center.py  center.html"""
+    # 读取模板文件
+    with open("template/center.html", "r") as file:
+        html_data = file.read()
+
+    # 连接数据库 查询对应的资源
+    data_from_mysql = "马上就可以连接数据库了"
+
+    # 模板替换 - 将模板变量{%content%}替换为 动态资源
+    html_data = html_data.replace("{%content%}", data_from_mysql)
+
+    return html_data
+
+
+def app(envrion, start_response):
+    # 参数1表示用户请求信息构成的字典
+    # 参数2是web服务器提供给应用程序使用的函数的引用 - 响应状态 头
+    # 对用户请求信息进行处理之后 设置响应状态 头 体
+    path_info = envrion['PATH_INFO']
+
+    # 遍历 路由列表 将用户请求路径与路由列表中请求路径进行比较
+    # 如果相等 就执行对应的函数
+    for path, func in route_list:
+        if path == path_info:
+            start_response("200 OK", [('Server', 'PWS1.0')])
+            return func()
+    else:
+        start_response("404 Not Found", [('Server', 'PWS1.0')])
+        # 返回值就是响应体
+        return "Hello world from app!!!!! path=" + path_info
